@@ -1,3 +1,4 @@
+import { showChecks } from "./site-checks.mjs";
 import { scenarioPanel, wireProposal } from "./scenarios.mjs";
 import { places, placeFor, placeKey, matchPlaces, nearbyPlace, streetEntry } from "./places.mjs";
 import { placeView } from "./place-view.js";
@@ -12,7 +13,7 @@ import { streetscape } from "./intersection.js";
 import { dataFile, readCity } from "./context.js";
 import { addressesByLot, addressList, createSearch, norm, placeAddressTip, splitAddress } from "./addresses.mjs";
 import { linkedBuilding, lotLink, searchedBuilding } from "./links.mjs";
-import { envelopeMesh, envelopeNotes, envelopeSources } from "./envelope.mjs";
+import { envelopeMesh, envelopeNotes, envelopeSources, volumes } from "./envelope.mjs";
 import * as T from "three";
 import earcut from "earcut";
 import { createNavigator } from "./navigation.mjs";
@@ -515,11 +516,13 @@ function parcelOverlay() {
 }
 // Estimated housing envelope on the open lot, from envelopes.py. "allowed" clears today's buildings
 // off the lot. "compare" draws the same shape see-through around them.
+let siteMaps;
 let baseOnly = false,
   envelopes = null,
   envelopesLoading = null,
   envelope,
   envelopeShown = "",
+  framedLot = "",
   cleared = -1;
 const envelopeLot = () => (envelopes && state.envelope && !$("detail").hidden && P[selected]?.[2]) || "";
 function envelopeOverlay() {
@@ -528,7 +531,17 @@ function envelopeOverlay() {
   dispose(envelope);
   envelope = null;
   envelopeShown = key;
-  if (loc && envelopes.lots[loc]) city.add((envelope = envelopeMesh(envelopes.lots[loc][0], state.envelope === "compare", baseOnly)));
+  if (loc && envelopes.lots[loc]) {
+    const parts = envelopes.lots[loc][0];
+    // Frame the tallest tier even when opening from a rooftop link. Keep the
+    // same camera while comparing the two alternatives on this parcel.
+    const top = Math.max(0, ...volumes(parts).map(v => v.top));
+    if (top && framedLot !== loc) {
+      state.range = clamp(Math.max(state.range, top * 2.55, 240), 80, 480);
+    }
+    city.add((envelope = envelopeMesh(parts, state.envelope === "compare", baseOnly)));
+  }
+  framedLot = loc;
 }
 async function clearLot() {
   const loc = envelopeLot();
@@ -563,6 +576,7 @@ function showEnvelope() {
         '<div class="envelopeModes" role="group" aria-label="Zoning envelope">' + button("allowed", "Estimate") +
         button("compare", p.main ? "With today’s building" : "See-through") + button("", "Hide") + "</div>" +
         (notes.conditional ? '<p class="envelopeKey"><i></i>Base estimate <i></i>Conditional height</p>' : "") +
+        '<details id="siteChecks"><summary>Checking site maps…</summary><div></div></details>' +
         scenarioPanel(envelopes, p[2], p[5], baseOnly) +
         notes.lines.map((line) => "<p>" + clean(line) + "</p>").join("") +
         (links.length ? "<small>Estimate from City maps and ordinances adopted through " + envelopes.through + ". Not a permit decision. § " +
@@ -571,6 +585,15 @@ function showEnvelope() {
           ' <a href="https://github.com/burhanazeem/open-cambridge/blob/main/ZONING.md" target="_blank" rel="noopener">Method ↗</a></small>' : "");
     }
     if (envelopes && state.envelope) {
+      const checks = el.querySelector("#siteChecks");
+      const loc = p[2];
+      siteMaps ??= dataFile("walk/site-checks.json.gz?v=@@CHECKS@@").catch(() => {
+        siteMaps = null; // Retry on the next selection.
+        return null;
+      });
+      siteMaps.then(data => {
+        if (checks.isConnected) showChecks(checks, data, loc);
+      });
       wireProposal(el, envelopes, p[2]);
       const toggle = el.querySelector("#extraHeight");
       if (toggle) toggle.onchange = () => {

@@ -22,6 +22,7 @@ def main():
     bundle=output/'app.js'
     bundle.write_bytes(bundle.read_bytes().replace(b'@@SITES@@',hashlib.sha256((output/'sites.dat').read_bytes()).hexdigest()[:12].encode())
         .replace(b'@@ADDRESSES@@',hashlib.sha256((output/'addresses.json.gz').read_bytes()).hexdigest()[:12].encode())
+        .replace(b'@@CHECKS@@',hashlib.sha256((output/'site-checks.json.gz').read_bytes()).hexdigest()[:12].encode())
         .replace(b'@@ENVELOPES@@',hashlib.sha256((output/'envelopes.json.gz').read_bytes()).hexdigest()[:12].encode()))
     v=hashlib.sha256((output/'app.js').read_bytes()).hexdigest()[:10]
     (root/'walk.html').write_text((viewer/'walk.html').read_text().replace('@@APP@@','walk/app.js?v='+v))
