@@ -25,9 +25,10 @@ function corner(r, i) {
   return Math.cos(turn) < 0.9;
 }
 
-export function envelopeMesh(parts, seeThrough) {
+export function envelopeMesh(parts, seeThrough, baseOnly = false) {
   const group = new T.Group();
   for (const { floor, top, conditional, polygons } of volumes(parts)) {
+    if (baseOnly && conditional) continue;
     const faces = [], edges = [];
     for (const polygon of polygons) {
       const flat = [], holes = [];
@@ -114,4 +115,34 @@ export function envelopeSources({ rules, lots }, loc) {
   const links = new Map(parts.flatMap(([district]) => rules[district][8]));
   const sections = [...new Set(parts.map(([district]) => rules[district][6]))];
   return { sections, links: [...links] };
+}
+
+// AHO replaces district dimensions. Compare heights without recycling the
+// ordinary housing footprint or assuming a corridor or square designation.
+export function scenarios(data, loc, area) {
+  const parts = data.lots[loc]?.[0] || [];
+  const levels = volumes(parts);
+  const base = Math.max(0, ...levels.filter(v => !v.conditional).map(v => v.top));
+  const top = Math.max(0, ...levels.map(v => v.top));
+  if (!top) return null;
+  const single = parts.length === 1;
+  const [district, low, high] = parts[0];
+  const rule = data.rules[district];
+  // If conditional rights straddle the threshold, the applicable district
+  // standard must be confirmed before choosing an AHO reference.
+  const stable = single && (low[1] >= 75 || (high || low)[1] < 75);
+  const aho = stable ? (low[1] >= 75 ? [13, 150] : [9, 100]) : null;
+  const percent = single ? rule[5] : 0;
+  const required = percent && area > 0 ? Math.ceil(area * percent / 100) : null;
+  const tall = single && rule[12] && (high || low)[0] >= rule[12];
+  return { base, top, aho, required, tall: tall && area > 0 ?
+    [Math.ceil(area * 0.15), Math.ceil(area * 0.10)] : null };
+}
+
+export function projectChecks(rule, { stories, height, units, residential }) {
+  const reasons = [];
+  if (rule[10] && (stories > rule[10] || height > rule[11])) reasons.push("corridor height");
+  if (units >= 10) reasons.push("10+ new units");
+  if (residential > 10000) reasons.push("over 10,000 ft² of new residential space");
+  return reasons;
 }

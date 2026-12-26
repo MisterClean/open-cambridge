@@ -44,3 +44,11 @@ Housing has no floor area limit in the base districts drawn here (§5.25.4), so 
 - **Lots behind a main street.** The active-use height limit is applied to parcels that touch the street. Check the applicable frontage and qualifying ground-floor area within 50 feet of the primary street for a specific project.
 
 Areas and yards come from the City's parcel polygons, which are not surveys. See [the parcel notes](PARCELS.md). 112 Berkshire Street is a useful check. Its lot is about 48 by 152 feet, and yards of 10 feet in front and 5 feet elsewhere leave about 38 by 137.
+
+## Compare a proposal
+
+Uncheck **Show conditional height** to see only base tiers. The comparison uses the highest drawn portion, so heights on a split lot need not apply across the lot. Area budgets use the displayed tax lot area and round upward to whole square feet. No particular open space layout is implied.
+
+**Compare housing scenarios** gives a height-only reference under [§11.207.5.2.1(a) and (c)](https://library.municode.com/ma/cambridge/codes/zoning_ordinance?nodeId=ZOOR_ART11.000SPRE_11.200INZOINHO). The separate 100% Affordable Housing Overlay (AHO) replaces district dimensions. It starts at 9 stories and 100 ft below a district residential maximum of 75 ft, or 13 stories and 150 ft at or above it. No reference is selected on splits or when the modeled district limits straddle that threshold. Qualification, special corridor and square allowances, other increases, yards and existing-building provisions need individual review. The ordinary footprint is never extruded as an AHO proposal.
+
+Enter proposed stories, height, net new units and new residential area to screen common [inclusionary triggers](https://www.cambridgema.gov/cdd/housing/fordevelopersandpropmanagers/inclusionarydevelopers). The inputs stay in the card and do not change the drawing. A project can independently trigger inclusionary review at 10 new units or over 10,000 ft². District-specific conditions still apply.
