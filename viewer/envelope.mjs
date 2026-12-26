@@ -1,10 +1,10 @@
-// The housing envelope zoning allows on a lot, from envelopes.py. Lots are keyed by loc_id:
+// Estimated housing envelope on a lot, from envelopes.py. Lots are keyed by loc_id:
 // [[district, [stories, feet], conditional limit or null, volumes], ...], street frontage in feet, other
-// overlays. Each volume is [top in feet, 1 when conditional, polygons or 0 to repeat those below].
+// overlays. Each volume is [top in feet, flags (1 inclusionary, 2 active uses, 3 both), polygons or 0 to repeat those below].
 import * as T from "three";
 import earcut from "earcut";
 
-const COLORS = [0x2a8a98, 0xf0a63c];
+const COLORS = [0x2a8a98, 0xf0a63c, 0xf0a63c, 0xf0a63c];
 
 export function volumes(parts) {
   return parts.flatMap(([, , , stack = []]) => {
@@ -68,31 +68,42 @@ export function envelopeNotes({ rules, lots }, loc, peak) {
   if (!found?.[0].length) return { drawn: false, lines: ["Zoning was not worked out here. The City maps this as a way, rail or water."] };
   const [parts, frontage, overlays] = found, lines = [], drawn = volumes(parts).length > 0;
   for (const [district, base, more, stack] of parts) {
-    const [condition, front, mainFront, side, mainDepth, open, , , , missing, inclusionary] = rules[district];
+    const [condition, front, mainFront, side, mainDepth, open, , , , missing, stories, feet, openAt] = rules[district];
     if (missing) {
       lines.push(district + " is not drawn. " + missing);
       continue;
     }
     if (!stack.length) {
-      lines.push(district + " leaves no room wider than 10 ft after its yards.");
+      lines.push(district + " has no mapped shape after setbacks and the viewer’s 10 ft width filter.");
       continue;
     }
-    let text = district + " allows housing up to " + limit(base) + (more ? ", or " + limit(more) + " " + condition : "") + ".";
-    if (inclusionary && (more || base)[0] > inclusionary) text += " Above " + inclusionary + " stories it must include inclusionary housing.";
+    const max = more || base;
+    const gated = stories && (max[0] > stories || max[1] > feet);
+    let text = district + " housing estimate: ";
+    if (gated && base[1] > feet) {
+      text += limit([stories, feet]) + ", or " + limit(base) + " with inclusionary housing";
+    } else text += limit(base);
+    if (more) text += ", or " + limit(more) + " " + condition;
+    text += ".";
+    if (gated) text += " Inclusionary housing is required above " + stories + " stories or " + feet + " ft.";
     const yards = [];
     const fronts = [...new Set([front, mainFront].filter(Boolean))];
     if (fronts.length) yards.push(fronts.join(" or ") + " ft along streets");
     if (side) yards.push(side + " ft on other lot lines" + (mainDepth ? " away from the main street" : ""));
     lines.push(text + (yards.length ? " Usual yards: " + joined(yards) + "." : ""));
+    if (stories && max[0] >= 9) {
+      lines.push("At " + openAt + "+ stories, 15% of the lot must be open space. At 9+ stories, this includes 10% of the lot for public or publicly beneficial use. Each contiguous floor extending above 100 ft is limited to 15,000 ft². These limits are not drawn.");
+    }
     if (open) lines.push(open + "% of the lot must stay open, so one building may not fill this shape.");
   }
+  if (drawn && parts.length > 1) lines.unshift("Split parcel. Each district is drawn separately. Check whether §3.32 allows a different boundary for housing.");
   if (drawn && peak) {
     // On a split lot the building may stand in either district, so leave the comparison to the drawing.
-    const top = parts.length === 1 && parts[0][1][1], over = Math.round(peak) - top;
+    const top = parts.length === 1 && Math.min(parts[0][1][1], rules[parts[0][0]][11] || Infinity), over = Math.round(peak) - top;
     lines.push("The building here now peaks near " + Math.round(peak) + " ft" + (top ? ", " +
-      (over > 0 ? over + " ft above" : over < 0 ? -over + " ft below" : "at") + " the " + top + " ft limit." : "."));
+      (over > 0 ? over + " ft above" : over < 0 ? -over + " ft below" : "at") + " the " + top + " ft reference height." : "."));
   }
-  if (frontage < 20) lines.push("The map shows " + frontage + " ft of street frontage. A new building needs 20 ft.");
+  if (frontage < 20) lines.unshift("The map shows " + frontage + " ft of street frontage. Check the usual 20 ft requirement and exceptions (§5.21.2).");
   if (overlays.length) lines.push("Also in " + joined(overlays) + ". Special permits and other rules there are not drawn.");
   return { drawn, conditional: volumes(parts).some((v) => v.conditional), lines };
 }

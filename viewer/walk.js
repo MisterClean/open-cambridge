@@ -512,7 +512,7 @@ function parcelOverlay() {
   }
   if(mark)mark.visible = state.roof;
 }
-// What zoning allows on the open lot, from envelopes.py. "allowed" clears today's buildings
+// Estimated housing envelope on the open lot, from envelopes.py. "allowed" clears today's buildings
 // off the lot. "compare" draws the same shape see-through around them.
 let envelopes = null,
   envelopesLoading = null,
@@ -552,14 +552,15 @@ function showEnvelope() {
   if (el && p) {
     const button = (mode, label) => '<button data-envelope="' + mode + '"' + (mode ? ' aria-pressed="' +
       (state.envelope === mode) + '"' + (state.envelope === mode ? ' class="on"' : "") : "") + ">" + label + "</button>";
-    if (!state.envelope) el.innerHTML = '<button class="pine" data-envelope="allowed">Show what zoning allows</button>';
+    if (!state.envelope) el.innerHTML = '<button class="pine" data-envelope="allowed">Estimate what you could build</button>';
     else if (!envelopes) el.innerHTML = "<small>Loading zoning rules…</small>";
     else {
       const notes = envelopeNotes(envelopes, p[2], p.main && chosen ? chosen[1] : 0),
         { sections, links } = envelopeSources(envelopes, p[2]);
-      el.innerHTML = '<div class="envelopeModes" role="group" aria-label="Zoning envelope">' + button("allowed", "What’s allowed") +
+      el.innerHTML = (notes.drawn ? "<p><strong>Rough housing estimate.</strong> Shows heights, yards and selected step-backs for one tax parcel. Open space, flood, wetlands, historic and code limits aren’t drawn. Project size can also trigger inclusionary housing.</p>" : "") +
+        '<div class="envelopeModes" role="group" aria-label="Zoning envelope">' + button("allowed", "Estimate") +
         button("compare", p.main ? "With today’s building" : "See-through") + button("", "Hide") + "</div>" +
-        (notes.conditional ? '<p class="envelopeKey"><i></i>Allowed outright <i></i>With a condition</p>' : "") +
+        (notes.conditional ? '<p class="envelopeKey"><i></i>Base estimate <i></i>Conditional height</p>' : "") +
         notes.lines.map((line) => "<p>" + clean(line) + "</p>").join("") +
         (links.length ? "<small>Estimate from City maps and ordinances adopted through " + envelopes.through + ". Not a permit decision. § " +
           clean(sections.join("; ")) + " · " + links.map(([name, url]) => '<a href="' + clean(url) +

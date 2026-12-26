@@ -25,10 +25,10 @@ test("the mesh rises to the limit, and only the comparison is see-through", () =
 test("notes compare today's building only when one district sets the limit", () => {
   const text = (loc, peak) => envelopeNotes(data, loc, peak).lines.join(" ");
   assert.match(text(berkshire, 52), /4 stories, 45 ft, or 6 stories, 74 ft with inclusionary housing/);
-  assert.match(text(berkshire, 52), /52 ft, 7 ft above the 45 ft limit/);
-  assert.match(text(berkshire, 45), /at the 45 ft limit/);
+  assert.match(text(berkshire, 52), /52 ft, 7 ft above the 45 ft reference height/);
+  assert.match(text(berkshire, 45), /at the 45 ft reference height/);
   assert.match(text("F_759260_2966390", 102), /peaks near 102 ft\./);
-  assert.match(text("F_759260_2966390", 0), /Above 7 stories it must include inclusionary housing/);
+  assert.match(text("F_759260_2966390", 0), /Inclusionary housing is required above 7 stories or 85 ft/);
 });
 
 test("lots without a drawing say why", () => {
@@ -40,5 +40,45 @@ test("lots without a drawing say why", () => {
   for (const [loc, [parts]] of Object.entries(data.lots)) {
     if (!volumes(parts).length) assert.ok(envelopeNotes(data, loc).lines.length, loc);
     for (const [, url] of envelopeSources(data, loc).links) assert.match(url, /^https:\/\/www\.cambridgema\.gov\//);
+  }
+});
+
+test("2336 Massachusetts Ave separates the inclusionary and active-use thresholds", () => {
+  const loc = "F_756426_2969462", parts = data.lots[loc][0];
+  const tiers = volumes(parts);
+  assert.deepEqual(tiers.map(v => [v.floor, v.top, v.conditional]), [[0,85,0], [85,100,1], [100,145,3]]);
+  assert.equal(tiers[0].polygons, tiers[1].polygons);
+  assert.notDeepEqual(tiers[1].polygons, tiers[2].polygons);
+  for (const compare of [false, true]) {
+    const meshes = envelopeMesh(parts, compare).children.filter(o => o.isMesh);
+    assert.deepEqual(meshes.map(o => o.material.color.getHex()), [0x2a8a98, 0xf0a63c, 0xf0a63c]);
+  }
+  const notes = envelopeNotes(data, loc, 90).lines.join(" ");
+  assert.match(notes, /above 7 stories or 85 ft/);
+  assert.match(notes, /100 ft with inclusionary housing/);
+  assert.match(notes, /145 ft with shops/);
+  assert.match(notes, /15%.*10%.*15,000/);
+  assert.match(notes, /5 ft above the 85 ft reference/);
+});
+
+test("no corridor base color extends past its inclusionary height on any mapped piece", () => {
+  for (const [loc, [parts]] of Object.entries(data.lots)) {
+    for (const part of parts) {
+      const cap = { MAS: 85, CAM: 75 }[part[0].split("-")[0]];
+      if (!cap) continue;
+      for (const v of volumes([part])) {
+        assert.ok(v.floor < v.top && (v.conditional || v.top <= cap), loc);
+      }
+    }
+  }
+});
+
+test("Cambridge Street and Mass Ave have different open-space triggers", () => {
+  for (const [code, trigger, height] of [["CAM-12", 7, 75], ["MAS-12", 9, 85]]) {
+    const [loc] = Object.entries(data.lots).find(([, [parts]]) =>
+      parts.length === 1 && parts[0][0] === code && parts[0][3].length);
+    const notes = envelopeNotes(data, loc).lines.join(" ");
+    assert.ok(notes.includes("At " + trigger + "+ stories, 15%"));
+    assert.ok(notes.includes("stories or " + height + " ft"));
   }
 });

@@ -1,8 +1,10 @@
-# What zoning allows on a lot
+# Estimate what you could build
 
-Select a building or an empty lot in the [street viewer](https://burhanazeem.github.io/open-cambridge/walk.html#F_766939_2960510~row-6156) and choose **Show what zoning allows**. **What's allowed** clears today's buildings off the lot and draws the largest housing shape its height and yard rules permit. **With today's building** makes that shape see-through, so you can see what stands inside it or rises past it. Click the ground from Rooftops to select an empty lot.
+Select a building or an empty lot in the [street viewer](https://burhanazeem.github.io/open-cambridge/walk.html#F_766939_2960510~row-6156) and choose **Estimate what you could build**. **Estimate** hides the mapped buildings on that parcel. **With today’s building** shows them inside a translucent estimate. Click the ground from Rooftops to select an empty lot.
 
-Teal volumes are allowed outright. Amber volumes need the condition named in the card, such as inclusionary housing or active uses on the ground floor. The shape is an estimate for one assessing parcel. It is not a permit decision, a zoning lot determination or a prediction of construction.
+Teal shows estimated base dimensions. Amber marks additional height subject to conditions. Either color can still require affordable units, other approvals or a smaller design. The model uses one assessing parcel and cannot establish the legal lot, a buildable design or a right to demolish.
+
+At 2336 Massachusetts Ave (F_756426_2969462), the MAS-12 shape changes to amber above 85 ft. Inclusionary housing also applies above seven stories, even below 85 ft. Above eight stories or 100 ft the estimate also assumes qualifying active uses. Cambridge Street has a separate inclusionary trigger above six stories or 75 ft. The viewer applies these tests to the existing district stacks under §§17.704.2.2 and 17.804.2.2. The mesh cannot count stories. See the card for conditions on open space and upper floors.
 
 ## Rebuild it
 
@@ -27,7 +29,7 @@ The City's [list of adopted amendments](https://www.cambridgema.gov/cdd/zoningan
 2. Find street frontage. A lot line faces a street when no other lot touches it and a clear line reaches a City centerline within 75 feet, or when it meets a private way.
 3. Remove front yards along every street and side or rear yards along other lot lines. Overlay front yards on the parkways, Memorial Drive and Prospect Street are included.
 4. Stack the height tiers, with the upper-story step-backs written for the Cambridge Street and Massachusetts Avenue districts.
-5. Drop strips under 10 feet wide, too narrow for a building.
+5. Omit components that disappear after a 5 ft inward buffer. This display filter can hide narrow options.
 
 Housing has no floor area limit in the base districts drawn here (§5.25.4), so height, yards and open space set the size.
 
@@ -38,7 +40,7 @@ Housing has no floor area limit in the base districts drawn here (§5.25.4), so 
 - **Smaller yards.** Front yards may shrink to match neighbors, and side yards may shrink at a shared wall (Table 5-1, footnotes 3 and 4).
 - **Districts that need more work.** MXD, ASD, CRDD, SD-3, SD-6 and SD-12 are not drawn, and the card says why. Open Space does not allow housing.
 - **Other limits.** The 15,000 square foot floor limit above 100 feet, the 25-foot extension of a district into a split lot (§3.32.1), flood, historic and conservation review, building code and existing easements are not applied. Neither are limits for uses other than housing.
-- **Lots without 20 feet of mapped frontage.** The card flags them. A new building needs that frontage (§5.21.2).
-- **Lots behind a main street.** The active-use height limit is applied to parcels that touch the street. The ordinance also reaches some buildings within 50 feet of it.
+- **Lots without 20 feet of mapped frontage.** The card flags them for review under §5.21.2, which has exceptions.
+- **Lots behind a main street.** The active-use height limit is applied to parcels that touch the street. Check the applicable frontage and qualifying ground-floor area within 50 feet of the primary street for a specific project.
 
 Areas and yards come from the City's parcel polygons, which are not surveys. See [the parcel notes](PARCELS.md). 112 Berkshire Street is a useful check. Its lot is about 48 by 152 feet, and yards of 10 feet in front and 5 feet elsewhere leave about 38 by 137.
