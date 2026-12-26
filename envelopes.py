@@ -46,7 +46,7 @@ ORDINANCES = {
 }
 FIELDS = ["district", "stories", "height_ft", "max_stories", "max_height_ft", "condition", "front_ft", "side_ft",
           "open_space_pct", "main_streets", "main_front_ft", "main_depth_ft", "main_stories", "main_height_ft",
-          "step_backs", "inclusionary_above", "section", "sources", "effective", "not_drawn"]
+          "step_backs", "inclusionary_above", "inclusionary_ft", "open_from_story", "section", "sources", "effective", "not_drawn"]
 CONDITIONS = {
     "inclusionary": "with inclusionary housing",
     "active": "with shops or other active uses on the ground floor",
@@ -61,10 +61,10 @@ CAM_STEPS = "Cambridge St/Hampshire St/Prospect St:75:14|Cambridge St/Hampshire 
 MAS = "Massachusetts Ave|Somerville Ave"
 MAS_STEPS = "main:100:13|other:100:12|residence:75:15|residence:100:25"
 CAM6 = dict(stories=6, height_ft=75, max_stories=6, max_height_ft=75, condition="active", front_ft=2, side_ft=5,
-            open_space_pct=0, main_streets=CAM, main_front_ft=4, main_depth_ft=85, main_stories=3, main_height_ft=35, inclusionary_above=6,
+            open_space_pct=0, main_streets=CAM, main_front_ft=4, main_depth_ft=85, main_stories=3, main_height_ft=35, inclusionary_above=6, inclusionary_ft=75, open_from_story=7,
             section="17.704-17.705", sources="Ord. 2025-17|Ord. 2026-06")
 MAS6 = dict(stories=6, height_ft=75, front_ft=2, side_ft=5, open_space_pct=0, main_streets=MAS, main_front_ft=0,
-            main_depth_ft=85, inclusionary_above=7, section="17.804-17.805", sources="Ord. 2025-16|Ord. 2026-05")
+            main_depth_ft=85, inclusionary_above=7, inclusionary_ft=85, open_from_story=9, section="17.804-17.805", sources="Ord. 2025-16|Ord. 2026-05")
 MAS12 = dict(MAS6, max_stories=12, max_height_ft=145, condition="active", main_front_ft=3, step_backs=MAS_STEPS)
 SPECIAL = "Art. 17|Ord. 2025-1"
 
@@ -267,6 +267,14 @@ def slabs(shp, piece, rule, fronts, sides, overlays, residence, fort, lot_area):
 
     top = (more or base)[1]
     cuts = sorted({base[1], top} | {above for _, above, _ in rule["step_backs"] if above < top})
+    # Article 17 has independent story and elevation triggers. Only the
+    # latter can be drawn without choosing a floor layout.
+    affordable = rule["inclusionary_ft"] or top
+    if rule["condition"] == "inclusionary":
+        affordable = base[1]
+    active = base[1] if rule["condition"] == "active" else top
+    if affordable < top:
+        cuts = sorted(set(cuts) | {affordable})
     stack, floor = [], 0
     for cut in cuts:
         shape = piece
@@ -279,10 +287,11 @@ def slabs(shp, piece, rule, fronts, sides, overlays, residence, fort, lot_area):
         if not parts:
             break
         outline = [[ring(r) for r in (p.exterior, *p.interiors)] for p in shp.normalize(shp.simplify(parts, 0.1))]
-        if stack and stack[-1][2] == outline and stack[-1][1] == int(floor >= base[1]):
+        flags = int(floor >= affordable) | (2 if floor >= active else 0)
+        if stack and stack[-1][2] == outline and stack[-1][1] == flags:
             stack[-1][0] = cut
         else:
-            stack.append([cut, int(floor >= base[1]), outline])
+            stack.append([cut, flags, outline])
         floor = cut
     for upper, lower in zip(stack[:0:-1], stack[-2::-1]):
         if upper[2] == lower[2]:
@@ -350,7 +359,8 @@ def pack(lots):
     for code, r in load().items():
         rules[code] = [CONDITIONS.get(r["condition"], ""), r["front_ft"], r["main_front_ft"] if r["main_streets"] else "",
                        r["side_ft"], r["main_depth_ft"], r["open_space_pct"], r["section"], r["effective"],
-                       [[s, ORDINANCES[s][2]] for s in r["sources"].split("|")], r["not_drawn"], r["inclusionary_above"]]
+                       [[s, ORDINANCES[s][2]] for s in r["sources"].split("|")], r["not_drawn"], r["inclusionary_above"],
+                       r["inclusionary_ft"], r["open_from_story"]]
     through = max(when for when, _, _ in ORDINANCES.values())
     return dict(through=through, rules=rules, table=hashlib.sha256(TABLE.read_bytes()).hexdigest(), lots=lots)
 
