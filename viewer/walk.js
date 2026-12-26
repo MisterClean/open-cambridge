@@ -1,3 +1,4 @@
+import { scenarioPanel, wireProposal } from "./scenarios.mjs";
 import { places, placeFor, placeKey, matchPlaces, nearbyPlace, streetEntry } from "./places.mjs";
 import { placeView } from "./place-view.js";
 import { addLandmarks, landmarkFor, landmarks } from "./campus/landmarks.mjs";
@@ -514,19 +515,20 @@ function parcelOverlay() {
 }
 // Estimated housing envelope on the open lot, from envelopes.py. "allowed" clears today's buildings
 // off the lot. "compare" draws the same shape see-through around them.
-let envelopes = null,
+let baseOnly = false,
+  envelopes = null,
   envelopesLoading = null,
   envelope,
   envelopeShown = "",
   cleared = -1;
 const envelopeLot = () => (envelopes && state.envelope && !$("detail").hidden && P[selected]?.[2]) || "";
 function envelopeOverlay() {
-  const loc = envelopeLot(), key = loc && loc + state.envelope;
+  const loc = envelopeLot(), key = loc && loc + state.envelope + baseOnly;
   if (key === envelopeShown) return;
   dispose(envelope);
   envelope = null;
   envelopeShown = key;
-  if (loc && envelopes.lots[loc]) city.add((envelope = envelopeMesh(envelopes.lots[loc][0], state.envelope === "compare")));
+  if (loc && envelopes.lots[loc]) city.add((envelope = envelopeMesh(envelopes.lots[loc][0], state.envelope === "compare", baseOnly)));
 }
 async function clearLot() {
   const loc = envelopeLot();
@@ -561,11 +563,20 @@ function showEnvelope() {
         '<div class="envelopeModes" role="group" aria-label="Zoning envelope">' + button("allowed", "Estimate") +
         button("compare", p.main ? "With today’s building" : "See-through") + button("", "Hide") + "</div>" +
         (notes.conditional ? '<p class="envelopeKey"><i></i>Base estimate <i></i>Conditional height</p>' : "") +
+        scenarioPanel(envelopes, p[2], p[5], baseOnly) +
         notes.lines.map((line) => "<p>" + clean(line) + "</p>").join("") +
         (links.length ? "<small>Estimate from City maps and ordinances adopted through " + envelopes.through + ". Not a permit decision. § " +
           clean(sections.join("; ")) + " · " + links.map(([name, url]) => '<a href="' + clean(url) +
           '" target="_blank" rel="noopener">' + clean(name) + " ↗</a>").join(" ") +
           ' <a href="https://github.com/burhanazeem/open-cambridge/blob/main/ZONING.md" target="_blank" rel="noopener">Method ↗</a></small>' : "");
+    }
+    if (envelopes && state.envelope) {
+      wireProposal(el, envelopes, p[2]);
+      const toggle = el.querySelector("#extraHeight");
+      if (toggle) toggle.onchange = () => {
+        baseOnly = !toggle.checked;
+        dirty = true;
+      };
     }
     for (const b of el.querySelectorAll("button")) b.onclick = () => chooseEnvelope(b.dataset.envelope).catch(error);
   }

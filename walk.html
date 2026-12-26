@@ -273,6 +273,14 @@
       #envelope p { font-size: 13px; line-height: 1.42; margin: 7px 0 0; }
       #envelope small { display: block; margin-top: 8px; }
       #envelope small a { display: inline; padding: 0; color: var(--pine); font-size: 12px; white-space: normal; text-decoration: underline; text-underline-offset: 2px; }
+      #envelope details, .extraHeight { display:block; margin:8px 0; padding:8px; border-radius:8px; background:#eef3ed; font-size:13px; }
+      #envelope summary { font-weight:600; cursor:pointer; height:auto; padding:6px; border-radius:6px; box-shadow:none; }
+      #envelope .scenarioRow { display:grid; grid-template-columns:103px 1fr 48px; gap:5px; align-items:center; margin-top:8px; font-size:12px; }
+      .scenarioRow i { display:block; height:9px; border-radius:4px; }
+      #envelope .proposal { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:8px 0; }
+      #envelope .proposal input { width:100%; min-width:0; padding:5px; font-size:16px; }
+      #envelope .proposal label { min-width:0; }
+      #envelope .extraHeight input { width:auto; vertical-align:middle; accent-color:var(--pine); }
       .envelopeModes { display: flex; border: 1px solid var(--edge); border-radius: 11px; }
       .envelopeModes button { flex: auto; padding: 8px 7px; font-size: 12px; }
       .envelopeKey i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; border-radius: 3px; background: #2a8a98; }
@@ -940,6 +948,6 @@
         <a href="Cambridge.html">Back to the atlas</a>
       </section>
     </div>
-    <script defer src="walk/app.js?v=dfe037aa78"></script>
+    <script defer src="walk/app.js?v=1e56f58532"></script>
   </body>
 </html>
