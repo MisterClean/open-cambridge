@@ -45,11 +45,12 @@ async function run(browser, origin, dir) {
   await card.locator(".scenario summary").click();
   await click("compare");
   assert.match(p.url(), /envelope=compare/);
-  await go("F_759007_2961748~roof~geometry~row-7706", /Split parcel/);
+  await go("F_759007_2961748~roof~geometry~row-7706", /C-2 housing estimate/);
   await card.locator("#siteChecks summary").click();
   await card.getByText(/Old Cambridge historic/).waitFor();
   assert.match(await card.innerText(),/preservation easement/);
   await shot("checks");
+  await go("F_759260_2966390~roof~geometry~row-11802", /Split parcel/);
   await p.setViewportSize({width:390,height:844});
   await go("F_766939_2960510~roof~geometry~row-6156", /74 ft/);
   assert.doesNotMatch(await card.innerText(), /Old Cambridge/);
